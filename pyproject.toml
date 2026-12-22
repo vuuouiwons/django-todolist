@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-todolist"
+version = "1.0.0"
+description = "Django REST Framework backend for Todo and Todolist management with exact contract parity to fastapi-todolist."
+requires-python = ">=3.13"
+dependencies = [
+    "django>=5.1.0",
+    "djangorestframework>=3.15.0",
+    "drf-spectacular>=0.28.0",
+    "pyjwt>=2.8.0",
+    "bcrypt>=4.0.0",
+    "python-dotenv>=1.0.0",
+    "gunicorn>=23.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-django>=4.9.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["config", "apps"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+pythonpath = ["."]

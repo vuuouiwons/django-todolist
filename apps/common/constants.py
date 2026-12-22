@@ -1,0 +1,3 @@
+DEFAULT_PAGE: int = 1
+DEFAULT_LIMIT: int = 10
+MAX_LIMIT: int = 100
