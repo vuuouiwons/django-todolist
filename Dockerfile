@@ -25,6 +25,9 @@ COPY config ./config
 COPY apps ./apps
 RUN uv sync --frozen --no-dev
 
+# Collect static assets (Django Admin CSS/JS) for WhiteNoise to serve under Gunicorn
+RUN uv run --no-sync python manage.py collectstatic --noinput
+
 # Ensure persistent data directory exists for SQLite
 RUN mkdir -p /app/data
 

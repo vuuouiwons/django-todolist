@@ -3,7 +3,6 @@ from typing import Any
 from rest_framework import status
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import exception_handler
 
 
 class DomainError(Exception):
@@ -100,6 +99,9 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Respons
 
     # Step 2: Delegate built-in DRF exceptions (e.g. malformed JSON, method not allowed)
     # to DRF's default handler, then reshape the response body into {"error": ...}.
+    # Imported lazily to avoid a circular import when DRF loads DEFAULT_AUTHENTICATION_CLASSES.
+    from rest_framework.views import exception_handler
+
     response = exception_handler(exc, context)
     if response is not None:
         if isinstance(exc, ValidationError):

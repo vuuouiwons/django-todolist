@@ -4,7 +4,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.auth_api.authentication import IsJWTAuthenticated, JWTAuthentication
 from apps.common.datetime_utils import utc_now
 from apps.common.exceptions import (
     DomainValidationError,
@@ -29,12 +28,9 @@ from apps.todolist.serializers import (
 class TodolistListCreateView(APIView):
     """Collection endpoint for /api/v1/todolist (GET, POST, PATCH, DELETE).
 
-    DRF runs JWTAuthentication and IsJWTAuthenticated before any method below,
-    guaranteeing `request.user` is the authenticated User instance.
+    Protected by the global JWTAuthentication and IsJWTAuthenticated defaults
+    in config/settings.py, guaranteeing `request.user` is the authenticated User.
     """
-
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsJWTAuthenticated]
 
     def get(self, request: Request) -> Response:
         # Step 1: Parse and validate query parameters (`page`, `limit`, `search`).
@@ -225,9 +221,6 @@ class TodolistListCreateView(APIView):
 
 class TodolistDetailView(APIView):
     """Single-item endpoint for /api/v1/todolist/<id> (GET, PATCH, DELETE)."""
-
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsJWTAuthenticated]
 
     def get(self, request: Request, id: str) -> Response:
         todolist_id = parse_positive_int_id(id)

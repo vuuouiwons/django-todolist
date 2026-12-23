@@ -15,7 +15,10 @@ from apps.common.security import create_access_token, hash_password, verify_pass
 
 
 class RegisterView(APIView):
-    """Public endpoint: POST /api/v1/register."""
+    """Public endpoint: POST /api/v1/register (opts out of global JWT auth)."""
+
+    authentication_classes = []
+    permission_classes = []
 
     def post(self, request: Request) -> Response:
         # Step 1: Validate request body shape (valid email, password length >= 6).
@@ -46,7 +49,10 @@ class RegisterView(APIView):
 
 
 class LoginView(APIView):
-    """Public endpoint: POST /api/v1/login."""
+    """Public endpoint: POST /api/v1/login (opts out of global JWT auth)."""
+
+    authentication_classes = []
+    permission_classes = []
 
     def post(self, request: Request) -> Response:
         # Step 1: Validate request body shape.
