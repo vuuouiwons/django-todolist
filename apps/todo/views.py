@@ -51,16 +51,22 @@ def _apply_todo_update(entity: Todo, data: dict[str, object], timestamp) -> None
 
 
 class TodoListCreateView(APIView):
-    """Collection endpoint for /api/v1/todo (GET, POST, PATCH, DELETE)."""
+    """Collection endpoint for /api/v1/todo (GET, POST, PATCH, DELETE).
+
+    DRF runs JWTAuthentication and IsJWTAuthenticated before any method below,
+    guaranteeing `request.user` is the authenticated User instance.
+    """
 
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsJWTAuthenticated]
 
     def get(self, request: Request) -> Response:
+        # Step 1: Parse and validate query parameters (`page`, `limit`, `search`, `check`).
         page, limit = parse_pagination_params(request.query_params)
         search = request.query_params.get("search")
         check = _parse_optional_bool_param(request.query_params.get("check"))
 
+        # Step 2: Build a lazy QuerySet scoped to the authenticated user.
         queryset = Todo.objects.filter(user_id=request.user.id)
         if search is not None:
             cleaned_search = search.strip()
@@ -69,10 +75,12 @@ class TodoListCreateView(APIView):
         if check is not None:
             queryset = queryset.filter(is_checked=check)
 
+        # Step 3: Evaluate COUNT(*) and fetch the requested page slice.
         total_items = queryset.count()
         offset = (page - 1) * limit
         items = list(queryset.order_by("id")[offset : offset + limit])
 
+        # Step 4: Return serialized records alongside pagination metadata.
         return Response(
             {
                 "data": [serialize_todo(item) for item in items],
@@ -86,6 +94,7 @@ class TodoListCreateView(APIView):
         )
 
     def post(self, request: Request) -> Response:
+        # Dispatch based on payload shape: list (bulk) or dict (single creation).
         payload = request.data
 
         if isinstance(payload, list):
@@ -189,6 +198,8 @@ class TodoListCreateView(APIView):
         if not entries:
             raise DomainValidationError("Update items cannot be empty")
         requested_ids = list(dict.fromkeys(int(entry["id"]) for entry in entries))
+        # Wrap the bulk update in a transaction so a missing/unowned ID rolls back
+        # every change instead of leaving partial updates behind.
         with transaction.atomic():
             existing = list(Todo.objects.filter(id__in=requested_ids, user_id=user_id))
             entities_by_id = {entity.id: entity for entity in existing}

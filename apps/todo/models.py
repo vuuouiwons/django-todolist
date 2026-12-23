@@ -15,6 +15,8 @@ class Todo(models.Model):
         db_index=True,
     )
     message = models.CharField(max_length=500)
+    # Named `is_checked` in Python because Django models reserve `.check()` for
+    # system checks, while `db_column="check"` keeps the SQL column unchanged.
     is_checked = models.BooleanField(default=False, db_column="check")
     created_at = models.DateTimeField(default=utc_now)
     updated_at = models.DateTimeField(default=utc_now)

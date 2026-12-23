@@ -18,7 +18,8 @@ DEBUG = os.getenv("DEBUG", "true").lower() in {"1", "true", "yes"}
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
 
-# Exact route matching without trailing-slash redirects (matches FastAPI contract).
+# Exact route matching: disables Django's default 301 redirect from
+# `/api/v1/todo` to `/api/v1/todo/` so POST/PATCH/DELETE contracts stay intact.
 APPEND_SLASH = False
 
 INSTALLED_APPS = [
@@ -56,7 +57,8 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Database configuration (supports sqlite:///./todolist.db format from FastAPI .env)
+# Step 1: Resolve DATABASE_URL (supports FastAPI-style `sqlite:///...` URIs)
+# before Django initializes its default database connection.
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 if DATABASE_URL.startswith("sqlite:///"):
     db_path = DATABASE_URL.removeprefix("sqlite:///")
@@ -93,11 +95,17 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# JWT configuration matching fastapi-todolist defaults
+# Step 2: Configure JWT signing and expiration used by apps.common.security
+# and apps.auth_api.authentication.
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "super-secret-key-fastapi-todolist-2026")
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24)))
 
+# Step 3: Configure Django REST Framework defaults.
+# - JSON-only request parsing and response rendering.
+# - Auth/permissions are declared per view so public routes (/healthz,
+#   /api/v1/register, /api/v1/login) stay open without bypassing checks.
+# - All exceptions flow through custom_exception_handler for {"error": "..."}.
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",

@@ -15,19 +15,23 @@ from apps.common.security import create_access_token, hash_password, verify_pass
 
 
 class RegisterView(APIView):
-    """Register a new user account."""
+    """Public endpoint: POST /api/v1/register."""
 
     def post(self, request: Request) -> Response:
+        # Step 1: Validate request body shape (valid email, password length >= 6).
         serializer = AuthRequestSerializer(data=request.data)
         if not serializer.is_valid():
             raise DomainValidationError(format_serializer_error(serializer.errors))
 
+        # Step 2: Normalize email so duplicates differing only by case/spaces collide.
         normalized_email = serializer.validated_data["email"].strip().lower()
         password = serializer.validated_data["password"]
 
+        # Step 3: Enforce uniqueness before hashing to avoid unnecessary bcrypt work.
         if User.objects.filter(email=normalized_email).exists():
             raise ConflictError("Email already exists")
 
+        # Step 4: Hash the password with bcrypt, persist user, and return 201.
         user = User.objects.create(
             email=normalized_email,
             password_hash=hash_password(password),
@@ -42,13 +46,16 @@ class RegisterView(APIView):
 
 
 class LoginView(APIView):
-    """Authenticate a user and issue a signed JWT access token."""
+    """Public endpoint: POST /api/v1/login."""
 
     def post(self, request: Request) -> Response:
+        # Step 1: Validate request body shape.
         serializer = AuthRequestSerializer(data=request.data)
         if not serializer.is_valid():
             raise DomainValidationError(format_serializer_error(serializer.errors))
 
+        # Step 2: Look up user by normalized email and verify bcrypt hash.
+        # Both failure cases return the same 401 message to avoid leaking accounts.
         normalized_email = serializer.validated_data["email"].strip().lower()
         password = serializer.validated_data["password"]
 
@@ -56,6 +63,7 @@ class LoginView(APIView):
         if user is None or not verify_password(password, user.password_hash):
             raise AuthenticationError("Invalid credentials")
 
+        # Step 3: Mint a signed JWT containing the user ID (`sub`) and email, then return 200.
         token = create_access_token({"sub": str(user.id), "email": user.email})
         return Response(
             {

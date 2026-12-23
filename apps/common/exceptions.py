@@ -65,6 +65,8 @@ class UnauthorizedError(DomainError):
 
 
 def _extract_first_error(detail: Any, prefix: str = "") -> str:
+    # Recursively flatten nested DRF error dicts/lists into one readable message
+    # (e.g. `body.email: Enter a valid email address.`).
     if isinstance(detail, dict):
         for key, value in detail.items():
             field_path = f"{prefix}.{key}" if prefix else str(key)
@@ -86,10 +88,18 @@ def format_serializer_error(errors: Any, prefix: str = "body") -> str:
 
 
 def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
-    """Translate domain and DRF exceptions into {"error": "..."} JSON payloads."""
+    """Final error stage in the DRF request pipeline.
+
+    Every DomainError or DRF APIException raised during authentication,
+    validation, or view execution is normalized into `{"error": "<message>"}`.
+    Returning None lets Django handle unexpected 500 errors normally.
+    """
+    # Step 1: Handle our domain exceptions directly using their declared HTTP status.
     if isinstance(exc, DomainError):
         return Response({"error": exc.message}, status=exc.status_code)
 
+    # Step 2: Delegate built-in DRF exceptions (e.g. malformed JSON, method not allowed)
+    # to DRF's default handler, then reshape the response body into {"error": ...}.
     response = exception_handler(exc, context)
     if response is not None:
         if isinstance(exc, ValidationError):
